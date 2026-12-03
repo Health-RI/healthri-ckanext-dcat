@@ -7,7 +7,12 @@ from rdflib.namespace import DCTERMS as DCT
 from rdflib.namespace import SKOS, Namespace
 
 from ckanext.dcat.profiles.base import IRI_SCHEME, SPDX, VCARD, CleanedURIRef, URIRefOrLiteral
-from ckanext.dcat.profiles.health_rdf_helpers import CSVW, LISTABLE, HealthRDFHelpers
+from ckanext.dcat.profiles.health_rdf_helpers import (
+    CSVW,
+    LISTABLE,
+    MULTILINGUAL_SERVICE_FIELDS,
+    HealthRDFHelpers,
+)
 from ckanext.dcat.profiles.r8_authority_codes import AUTHORITY_CODES
 from ckanext.dcat.schema_fields import is_multiple_text, subfield, subfield_is_multiple_text
 from ckanext.dcat.utils import resource_uri
@@ -124,13 +129,6 @@ LISTABLE_DISTRIBUTION = (
     ("download_url", DCAT.downloadURL),
 )
 
-# R8 gives the title (1..*), the description and the endpoint description (0..*) of a data service one
-# value per language: language maps when the loaded schema declares them as such, a single text otherwise.
-MULTILINGUAL_SERVICE_FIELDS = (
-    ("title", DCT.title),
-    ("description", DCT.description),
-    ("endpoint_description", DCAT.endpointDescription),
-)
 IRI_ONLY = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://\S+$")
 
 BOOLEANS = {"true": True, "1": True, "false": False, "0": False}
@@ -327,12 +325,6 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
             if isinstance(value, URIRef):
                 self.g.remove((dataset_ref, HEALTHDCATAP.hasCodeValues, value))
                 self.g.add((dataset_ref, HEALTHDCATAP.hasCodeValues, Literal(str(value))))
-
-    def _write_quality_annotations_as_certificates(self, dataset_ref):
-        """R8's range for dqv:hasQualityAnnotation is dqv:QualityCertificate, not oa:Annotation."""
-        for annotation_ref in self.g.objects(dataset_ref, DQV.hasQualityAnnotation):
-            self.g.remove((annotation_ref, RDF.type, OA.Annotation))
-            self.g.add((annotation_ref, RDF.type, DQV.QualityCertificate))
 
     # --- agents: the contact data of an agent is one cv:contactPoint ---------------------
 
@@ -534,54 +526,6 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
                     self.g.add((target, RDF.type, DCT.Frequency))
 
     # --- distributions and their data services -------------------------------------------
-
-    def _access_service_node(self, service):
-        if service.get("uri"):
-            return CleanedURIRef(service["uri"])
-        if service.get("access_service_ref"):
-            return BNode(service["access_service_ref"])
-        return None
-
-    def _service_field_is_multilingual(self, key):
-        """Whether the loaded schema holds a text per language in this subfield of a data service."""
-        field = next(
-            (f for f in (self._schema_resource_field("access_services") or {}).get("repeating_subfields", [])
-             if f.get("field_name") == key),
-            None,
-        )
-        return bool(field) and "fluent" in f"{field.get('preset', '')} {field.get('validators', '')}"
-
-    def _parse_access_service_details(self, dataset_dict):
-        """Reads the documentation of each data service, and its title, description and endpoint description per language."""
-        multilingual = [(key, predicate) for key, predicate in MULTILINGUAL_SERVICE_FIELDS if self._service_field_is_multilingual(key)]
-        for resource_dict in dataset_dict.get("resources", []):
-            services = resource_dict.get("access_services")
-            is_json = isinstance(services, str)
-            services = self._as_list_of_dicts(services)
-            found = False
-            for service in services:
-                node = self._access_service_node(service)
-                if node is None:
-                    continue
-                documentation = self._object_value_list(node, FOAF.page)
-                if documentation:
-                    service["documentation"] = documentation
-                    found = True
-                for key, predicate in multilingual:
-                    service.pop(key, None)
-                    texts = self._translated(node, predicate)
-                    if texts:
-                        service[key] = texts
-                    found = True
-                for key, predicate in MULTILINGUAL_SERVICE_FIELDS:
-                    if (key, predicate) in multilingual:
-                        continue
-                    values = sorted({text for text in self._object_value_list(node, predicate) if text})
-                    if len(values) > 1:
-                        service[key] = values[0]
-                        found = True
-            if found and is_json:
-                resource_dict["access_services"] = json.dumps(services)
 
     # --- the checksum of a distribution: an entity with an algorithm and a value ---------------
 

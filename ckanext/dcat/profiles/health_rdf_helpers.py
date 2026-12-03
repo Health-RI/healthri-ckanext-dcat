@@ -1,6 +1,8 @@
 """
-Helpers that the HealthDCAT-AP Release 8 profile and the Health-RI profile share: reading and writing the
-CSVW table groups behind ``healthdcatap:hasVariables`` and the small functions the two profiles use on the graph.
+Helpers that the HealthDCAT-AP Release 8 profile and the Health-RI profile share: the data services of a
+distribution, the CSVW table groups behind ``healthdcatap:hasVariables``, the relationships with several relations
+and roles, the landing page and type of a dataset as lists, the quality certificate, and the small functions the
+two profiles use on the graph. Each follows the loaded schema where it can hold one value or several.
 """
 
 import json
@@ -12,11 +14,19 @@ from rdflib.namespace import Namespace
 
 from ckanext.dcat.profiles.base import CleanedURIRef, URIRefOrLiteral
 from ckanext.dcat.schema_fields import is_multiple_text, subfield_is_multiple_text
-from ckanext.dcat.profiles.euro_health_dcat_ap import HEALTHDCATAP
+from ckanext.dcat.profiles.euro_health_dcat_ap import DQV, HEALTHDCATAP, OA
 
 log = logging.getLogger(__name__)
 
 CSVW = Namespace("http://www.w3.org/ns/csvw#")
+
+# R8 gives the title (1..*), the description and the endpoint description (0..*) of a data service one
+# value per language: language maps when the loaded schema declares them as such, a single text otherwise.
+MULTILINGUAL_SERVICE_FIELDS = (
+    ("title", DCT.title),
+    ("description", DCT.description),
+    ("endpoint_description", DCAT.endpointDescription),
+)
 
 # R8 gives these 0..*: lists when the loaded schema declares them as multiple values, single-valued otherwise.
 LISTABLE = (
@@ -27,6 +37,62 @@ LISTABLE = (
 
 class HealthRDFHelpers:
     """A mixin for a profile that extends the HealthDCAT-AP profile: put it before the profile in the bases."""
+
+    def _write_quality_annotations_as_certificates(self, dataset_ref):
+        """R8's range for dqv:hasQualityAnnotation is dqv:QualityCertificate, not oa:Annotation."""
+        for annotation_ref in self.g.objects(dataset_ref, DQV.hasQualityAnnotation):
+            self.g.remove((annotation_ref, RDF.type, OA.Annotation))
+            self.g.add((annotation_ref, RDF.type, DQV.QualityCertificate))
+
+    # --- the data services of a distribution ----------------------------------------------
+
+    def _access_service_node(self, service):
+        if service.get("uri"):
+            return CleanedURIRef(service["uri"])
+        if service.get("access_service_ref"):
+            return BNode(service["access_service_ref"])
+        return None
+
+    def _service_field_is_multilingual(self, key):
+        """Whether the loaded schema holds a text per language in this subfield of a data service."""
+        field = next(
+            (f for f in (self._schema_resource_field("access_services") or {}).get("repeating_subfields", [])
+             if f.get("field_name") == key),
+            None,
+        )
+        return bool(field) and "fluent" in f"{field.get('preset', '')} {field.get('validators', '')}"
+
+    def _parse_access_service_details(self, dataset_dict):
+        """Reads the documentation of each data service, and its title, description and endpoint description per language."""
+        multilingual = [(key, predicate) for key, predicate in MULTILINGUAL_SERVICE_FIELDS if self._service_field_is_multilingual(key)]
+        for resource_dict in dataset_dict.get("resources", []):
+            services = resource_dict.get("access_services")
+            is_json = isinstance(services, str)
+            services = self._as_list_of_dicts(services)
+            found = False
+            for service in services:
+                node = self._access_service_node(service)
+                if node is None:
+                    continue
+                documentation = self._object_value_list(node, FOAF.page)
+                if documentation:
+                    service["documentation"] = documentation
+                    found = True
+                for key, predicate in multilingual:
+                    service.pop(key, None)
+                    texts = self._translated(node, predicate)
+                    if texts:
+                        service[key] = texts
+                    found = True
+                for key, predicate in MULTILINGUAL_SERVICE_FIELDS:
+                    if (key, predicate) in multilingual:
+                        continue
+                    values = sorted({text for text in self._object_value_list(node, predicate) if text})
+                    if len(values) > 1:
+                        service[key] = values[0]
+                        found = True
+            if found and is_json:
+                resource_dict["access_services"] = json.dumps(services)
 
     # --- variables: a CSVW table group, tables and columns -------------------------------
 
