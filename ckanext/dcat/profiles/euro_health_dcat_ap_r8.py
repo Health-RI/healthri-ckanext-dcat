@@ -7,7 +7,7 @@ from rdflib.namespace import DCTERMS as DCT
 from rdflib.namespace import SKOS, Namespace
 
 from ckanext.dcat.profiles.base import IRI_SCHEME, SPDX, VCARD, CleanedURIRef, URIRefOrLiteral
-from ckanext.dcat.profiles.health_rdf_helpers import CSVW, HealthRDFHelpers
+from ckanext.dcat.profiles.health_rdf_helpers import CSVW, LISTABLE, HealthRDFHelpers
 from ckanext.dcat.profiles.r8_authority_codes import AUTHORITY_CODES
 from ckanext.dcat.schema_fields import is_multiple_text, subfield, subfield_is_multiple_text
 from ckanext.dcat.utils import resource_uri
@@ -118,12 +118,6 @@ SINGLE_VALUED = (
 # Statement properties (0..n) whose CKAN field holds one text per language: several statements in one language
 # are joined, none is lost (see _object_value_multilingual). Every other multilingual property keeps one value.
 JOINED_PREDICATES = (DCT.provenance, DCAT.endpointDescription)
-# R8 gives these 0..*: lists when the loaded schema declares them as multiple values, single-valued otherwise.
-LISTABLE = (
-    ("url", DCAT.landingPage),
-    ("dcat_type", DCT.type),
-)
-
 # Distribution properties that R8 gives 0..*. Rights are a separate case, see _distribution_field_is_list.
 LISTABLE_DISTRIBUTION = (
     ("access_url", DCAT.accessURL),
@@ -1066,39 +1060,6 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
     def _agent_subfield_is_list(self, subfield):
         """Whether the loaded schema holds several values in this subfield of the agents (R8 does)."""
         return subfield_is_multiple_text(self._schema_field("publisher"), subfield, default=True)
-
-    # --- landing page and type: 0..* ---------------------------------------------------------
-
-    def _dataset_field_is_list(self, field_name):
-        """Whether the loaded schema holds several values in this dataset field. A field it lacks holds one."""
-        field = self._schema_field(field_name)
-        if not field:
-            return False
-        return is_multiple_text(field)
-
-    def _read_the_listed_fields(self, dataset_dict, dataset_ref):
-        for key, predicate in LISTABLE:
-            if not self._dataset_field_is_list(key):
-                continue
-            values = sorted({text for text in self._object_value_list(dataset_ref, predicate) if text})
-            dataset_dict["extras"] = [e for e in dataset_dict.get("extras", []) if e.get("key") != key]
-            dataset_dict.pop(key, None)
-            if values:
-                dataset_dict[key] = values
-
-    def _add_the_listed_fields(self, dataset_ref, dataset_dict, listed):
-        """Writes every landing page and type, which the shared writer does not get."""
-        for key, predicate in LISTABLE:
-            if key not in listed:
-                continue
-            for value in self._strings(dataset_dict.get(key)):
-                if key == "url":
-                    target = self._iri_or_warn(value, f"the landing page of {dataset_ref}")
-                    if target is not None:
-                        self.g.add((dataset_ref, predicate, target))
-                        self.g.add((target, RDF.type, FOAF.Document))
-                else:
-                    self.g.add((dataset_ref, predicate, URIRefOrLiteral(value)))
 
     # --- qualified attributions: an agent and one or more roles --------------------------
 
