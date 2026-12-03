@@ -125,9 +125,13 @@ class HealthRDFHelpers:
             groups.append(group)
         return [group for group in groups if group]
 
+    def _variables_group_ref(self, dataset_ref, number):
+        """The node of the ``number``th table group of a dataset: a blank node, unless a profile needs an IRI."""
+        return BNode()
+
     def _add_variables(self, dataset_ref, variables):
-        for group in self._as_list_of_dicts(variables):
-            group_ref = BNode()
+        for number, group in enumerate(self._as_list_of_dicts(variables), start=1):
+            group_ref = self._variables_group_ref(dataset_ref, number)
             self.g.add((dataset_ref, HEALTHDCATAP.hasVariables, group_ref))
             self.g.add((group_ref, RDF.type, CSVW.TableGroup))
             self._add_translated(group_ref, DCT.title, group.get("title_translated"))
