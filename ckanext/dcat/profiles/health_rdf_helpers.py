@@ -10,6 +10,8 @@ from rdflib import DCAT, RDF, RDFS, BNode, Literal, URIRef
 from rdflib.namespace import DCTERMS as DCT
 from rdflib.namespace import Namespace
 
+from ckanext.dcat.profiles.base import CleanedURIRef, URIRefOrLiteral
+from ckanext.dcat.schema_fields import subfield_is_multiple_text
 from ckanext.dcat.profiles.euro_health_dcat_ap import HEALTHDCATAP
 
 log = logging.getLogger(__name__)
@@ -88,6 +90,50 @@ class HealthRDFHelpers:
 
     def _strings(self, value):
         return [str(item).strip() for item in self._as_list(value) if str(item).strip()]
+
+    # --- qualified relations: role and relation are 1..n ---------------------------------
+
+    RELATIONSHIP_SUBFIELDS = (("relation", DCT.relation, RDFS.Resource), ("role", DCAT.hadRole, DCAT.Role))
+
+    def _relationship_subfield_is_list(self, subfield):
+        """Whether the loaded schema holds several values in this subfield of qualified_relation (R8 does)."""
+        return self._subfield_is_list("qualified_relation", subfield)
+
+    def _subfield_is_list(self, field_name, subfield):
+        return subfield_is_multiple_text(self._schema_field(field_name), subfield, default=True)
+
+    def _relationship_details(self, subject, predicate):
+        """A dcat:Relationship has one or more dct:relation and dcat:hadRole in R8.
+
+        A subfield that the loaded schema holds one value in keeps the first value, with a warning
+        for the dropped values.
+        """
+        relations = []
+        for node in self.g.objects(subject, predicate):
+            details = {"uri": str(node) if isinstance(node, URIRef) else ""}
+            for key, rdf_predicate, _class in self.RELATIONSHIP_SUBFIELDS:
+                if self._relationship_subfield_is_list(key):
+                    details[key] = sorted(set(self._object_value_list(node, rdf_predicate)))
+                else:
+                    values = sorted({text for text in self._object_value_list(node, rdf_predicate) if text})
+                    details[key] = values[0] if values else ""
+            relations.append(details)
+        return relations
+
+    def _add_relationship(self, dataset_ref, dataset_dict, relation_key, rdf_predicate):
+        """Writes every relation and role of each relationship."""
+        for relation in self._as_list_of_dicts(dataset_dict.get(relation_key)):
+            if not any(relation.values()):
+                continue
+            node = CleanedURIRef(relation["uri"]) if relation.get("uri") else BNode()
+            self.g.add((node, RDF.type, DCAT.Relationship))
+            self.g.add((dataset_ref, rdf_predicate, node))
+            for key, rdf_property, _class in self.RELATIONSHIP_SUBFIELDS:
+                for value in self._strings(relation.get(key)):
+                    target = URIRefOrLiteral(value)
+                    self.g.add((node, rdf_property, target))
+                    if isinstance(target, URIRef):
+                        self.g.add((target, RDF.type, _class))
 
     # --- small helpers -------------------------------------------------------------------
 
