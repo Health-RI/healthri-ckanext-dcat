@@ -392,9 +392,14 @@ class HealthRIV21Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfile):
 
     # --- agents: the note and the type of an agent in lower case ---------------------------
 
-    def _agents_details(self, subject, predicate):
-        agents = super()._agents_details(subject, predicate)
-        for agent, agent_ref in zip(agents, self.g.objects(subject, predicate)):
+    def _agents_details(self, subject, predicate, *args, **kwargs):
+        """The extra arguments are those of the parent method, which calls itself (with ``_visited`` and
+        ``_depth``) in newer versions of ckanext-dcat and skips the agents it has visited: the agents are
+        paired with their nodes without those."""
+        agents = super()._agents_details(subject, predicate, *args, **kwargs)
+        visited = kwargs.get("_visited") or ()
+        agent_refs = [ref for ref in self.g.objects(subject, predicate) if ref not in visited]
+        for agent, agent_ref in zip(agents, agent_refs):
             note = self._object_value(agent_ref, PUBLISHER_NOTE, multilingual=True)
             if any(note.values()):
                 agent["publisher_note"] = note
