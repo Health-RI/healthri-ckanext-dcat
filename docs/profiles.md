@@ -122,7 +122,7 @@ defined languages (if the translation is present):
             "Una declaración sobre la procedencia"@es ] ;
 ```
 
-See [*examples/ckan/ckan_dataset_multilingual.json*](https://github.com/ckan/ckanext-dcat/blob/master/examples/ckan/ckan_dataset_multilingual.json) and [*examples/dcat/dataset_multilingual.ttl*](https://github.com/ckan/ckanext-dcat/blob/master/examples/dcat/dataset_multilingual.ttl)
+See [*examples/ckan/ckan_dataset_multilingual.json*](https://github.com/Health-RI/healthri-ckanext-dcat/blob/main/examples/ckan/ckan_dataset_multilingual.json) and [*examples/dcat/dataset_multilingual.ttl*](https://github.com/Health-RI/healthri-ckanext-dcat/blob/main/examples/dcat/dataset_multilingual.ttl)
 for examples of a multilingual CKAN dataset and DCAT serialization.
 
 

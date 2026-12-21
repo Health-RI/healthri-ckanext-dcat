@@ -795,7 +795,7 @@ class RDFProfile(object):
 
         Check the notes on the README for the supported formats:
 
-        https://github.com/ckan/ckanext-dcat/#rdf-dcat-to-ckan-dataset-mapping
+        https://github.com/Health-RI/healthri-ckanext-dcat/#rdf-dcat-to-ckan-dataset-mapping
         """
 
         uri = None

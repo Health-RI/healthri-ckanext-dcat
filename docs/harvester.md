@@ -115,7 +115,7 @@ A value that is not an integer (a number of records, a byte size) is always left
 reported when the source sets `drop_invalid_values`. A parser keeps such a value only when it is created with
 `RDFParser(keep_invalid_values=True)`, which the RDF harvester does for such a source. Any other caller gets the value
 left out, as before. A harvester of your own that imports through
-[`call_dropping_invalid_values`](https://github.com/ckan/ckanext-dcat/blob/master/ckanext/dcat/harvesters/invalid_values.py)
+[`call_dropping_invalid_values`](https://github.com/Health-RI/healthri-ckanext-dcat/blob/main/ckanext/dcat/harvesters/invalid_values.py)
 should create its parser that way.
 
 ### Upgrading
@@ -136,7 +136,7 @@ the `IDCATRDFHarvester` interface. It provides the following methods:
 * `before_update` / `after_update`: called before and after the `package_update` action has been performed
 * `after_parsing`: Called just after the content from the remote RDF file has been parsed
 
-To know more about these methods, please check the source of [`ckanext-dcat/ckanext/dcat/interfaces.py`](https://github.com/ckan/ckanext-dcat/blob/master/ckanext/dcat/interfaces.py).
+To know more about these methods, please check the source of [`ckanext-dcat/ckanext/dcat/interfaces.py`](https://github.com/Health-RI/healthri-ckanext-dcat/blob/main/ckanext/dcat/interfaces.py).
 
 ## JSON DCAT harvester (deprecated)
 

@@ -5,7 +5,7 @@ msg = '''
 [ckanext-dcat] The XML harvester (dcat_xml_harvester) is DEPRECATED, please use
 the generic RDF harvester (dcat_rdf_harvester) instead. Check the following for
 more details:
-   https://github.com/ckan/ckanext-dcat#xml-dcat-harvester-deprecated
+   https://github.com/Health-RI/healthri-ckanext-dcat#xml-dcat-harvester-deprecated
 '''
 
 

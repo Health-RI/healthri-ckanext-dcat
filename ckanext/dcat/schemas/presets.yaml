@@ -1,6 +1,6 @@
 scheming_presets_version: 1
 about: Presets for the ckanext-dcat extension
-about_url": "http://github.com/ckan/ckanext-dcat"
+about_url": "https://github.com/Health-RI/healthri-ckanext-dcat"
 
 presets:
 

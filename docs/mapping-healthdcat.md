@@ -133,5 +133,5 @@ resource `rights`), use a Fluent-aware schema, for example
 together with `ckanext.dcat.schemas:presets.yaml` and the Fluent presets.
 
 !!! Note
-    See [EuropeanHealthDCATAPProfile](https://github.com/ckan/ckanext-dcat/blob/master/ckanext/dcat/profiles/euro_health_dcat_ap.py)
+    See [EuropeanHealthDCATAPProfile](https://github.com/Health-RI/healthri-ckanext-dcat/blob/main/ckanext/dcat/profiles/euro_health_dcat_ap.py)
     and `euro_health_dcat_ap_r8.py` in the same folder for implementation details.

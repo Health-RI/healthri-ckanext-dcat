@@ -7,8 +7,8 @@ site_description: >-
   and consume metadata semantically using the DCAT standard.
 
 
-repo_name: ckan/ckanext-dcat
-repo_url: https://github.com/ckan/ckanext-dcat
+repo_name: Health-RI/healthri-ckanext-dcat
+repo_url: https://github.com/Health-RI/healthri-ckanext-dcat
 
 theme:
   name: material

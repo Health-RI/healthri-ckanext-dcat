@@ -25,7 +25,7 @@ For further configuration options available, see [Configuration reference](confi
 
 The extension includes ready to use [ckanext-scheming](https://github.com/ckan/ckanext-scheming) schemas
 that enable DCAT support. These include a schema definition file (located
-in [`ckanext/dcat/schemas`](https://github.com/ckan/ckanext-dcat/tree/master/ckanext/dcat/schemas))
+in [`ckanext/dcat/schemas`](https://github.com/Health-RI/healthri-ckanext-dcat/tree/main/ckanext/dcat/schemas))
 plus extra validators and other custom logic that integrates the metadata modifications with the
 RDF DCAT [Parsers](writing-profiles.md#rdf-dcat-parser) and [Serializers](writing-profiles.md#rdf-dcat-serializer) and other CKAN features and extensions.
 

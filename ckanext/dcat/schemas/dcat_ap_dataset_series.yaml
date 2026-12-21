@@ -1,7 +1,7 @@
 scheming_version: 2
 dataset_type: dataset_series
 about: Recommended properties for the DCAT AP 3 Dataset Series
-about_url: http://github.com/ckan/ckanext-dcat
+about_url: https://github.com/Health-RI/healthri-ckanext-dcat
 
 dataset_fields:
 

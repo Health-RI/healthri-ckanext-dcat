@@ -1,5 +1,5 @@
 scheming_version: 2
-about_url: http://github.com/ckan/ckanext-dcat
+about_url: https://github.com/Health-RI/healthri-ckanext-dcat
 description: >
   An organization schema that implements the properties supported
   by default in the dct:publisher property of a dcat:Dataset

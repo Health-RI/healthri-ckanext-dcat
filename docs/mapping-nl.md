@@ -14,4 +14,4 @@ in core DCAT-AP are listed here.
 | dcat:Dataset | adms:status  | dataset_status      | value     | Status submitted by the data holder (e.g. under development, completed), distinct from CKAN's own internal package state. Values come from the [dataset-status](http://publications.europa.eu/resource/authority/dataset-status) NAL vocabulary. Core DCAT-AP 3.0 only defines `adms:status` for `dcat:Distribution` and `dcat:CatalogRecord`; DCAT-AP-NL 3.0 additionally defines it for `dcat:Dataset`. |
 
 !!! Note
-    See [EuropeanDCATAPNLProfile](https://github.com/ckan/ckanext-dcat/blob/master/ckanext/dcat/profiles/euro_dcat_ap_nl.py) for implementation details.
+    See [EuropeanDCATAPNLProfile](https://github.com/Health-RI/healthri-ckanext-dcat/blob/main/ckanext/dcat/profiles/euro_dcat_ap_nl.py) for implementation details.
