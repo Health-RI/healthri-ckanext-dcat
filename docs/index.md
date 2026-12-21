@@ -2,7 +2,6 @@
 
 
 [![Tests](https://github.com/Health-RI/healthri-ckanext-dcat/actions/workflows/test.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-dcat/actions)
-[![Code Coverage](http://codecov.io/github/Health-RI/healthri-ckanext-dcat/coverage.svg?branch=main)](http://codecov.io/github/Health-RI/healthri-ckanext-dcat?branch=main)
 
 
 Ckanext-dcat is a [CKAN](https://github.com/ckan/ckan) extension that helps data publishers expose and consume metadata as serialized RDF documents using [DCAT](https://www.w3.org/TR/vocab-dcat-3/), as well as other metadata formats like [Croissant ML](croissant.md) or [Schema.org](google-dataset-search.md).
