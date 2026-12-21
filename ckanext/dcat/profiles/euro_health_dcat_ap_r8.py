@@ -1081,7 +1081,13 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
         for lang, texts in found.items():
             ordered = sorted(texts)
             if len(ordered) > 1 and predicate in JOINED_PREDICATES:
-                log.warning("%s has %d values in language %r for %s; they are joined", subject, len(ordered), lang, predicate)
+                log.warning(
+                    "%s has %d values in language %r for %s; they are joined",
+                    subject,
+                    len(ordered),
+                    lang,
+                    self._predicate_name(predicate),
+                )
                 out[lang] = "\n\n".join(ordered)
                 continue
             if len(ordered) > 1:
@@ -1090,7 +1096,7 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
                     subject,
                     len(ordered),
                     lang,
-                    predicate,
+                    self._predicate_name(predicate),
                     ordered[0],
                     ", ".join(repr(text) for text in ordered[1:]),
                 )

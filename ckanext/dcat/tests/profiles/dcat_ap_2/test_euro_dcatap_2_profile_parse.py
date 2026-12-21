@@ -643,8 +643,7 @@ class TestEuroDCATAP2ProfileParsing(BaseParseTest):
         assert 'http://publications.europa.eu/webapi/rdf/sparql' in endpoint_url_list
 
         serves_dataset_list = access_service.get('serves_dataset')
-        assert len(serves_dataset_list) == 1
-        assert 'http://example.org' in serves_dataset_list
+        assert list(serves_dataset_list) == ['http://example.org']
 
     def _build_access_services_graph_from_list(self, access_service_list):
         """

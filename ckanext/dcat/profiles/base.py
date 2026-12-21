@@ -286,7 +286,7 @@ class RDFProfile(object):
                 text = self._blank_node_text(o)
                 if text:
                     return text
-                self._warn_about_blank_node_without_text(subject, predicate)
+                self._warn_about_blank_node_without_text(subject, self._predicate_name(predicate))
             else:
                 return str(o)
         return fallback
@@ -413,16 +413,28 @@ class RDFProfile(object):
                 if text:
                     values.append(text)
                 else:
-                    self._warn_about_blank_node_without_text(subject, predicate)
+                    self._warn_about_blank_node_without_text(subject, self._predicate_name(predicate))
             else:
                 values.append(str(o))
         return values
 
+    def _predicate_name(self, predicate):
+        """The predicate as a prefixed name (``dcterms:title``), for a log message.
+
+        A predicate is the name of a property, never its value. Printing it through the namespace manager says
+        so, which a log line that prints the raw term does not.
+        """
+        return self.g.namespace_manager.normalizeUri(predicate)
+
     @staticmethod
-    def _warn_about_blank_node_without_text(subject, predicate):
+    def _warn_about_blank_node_without_text(subject, predicate_name):
         """A blank node with no label, title, notation or description stands for nothing: say so, so that a
         source that sends such nodes can be found."""
-        log.warning("%s has a blank node for %s without any text (label, title, notation or description); it is left out", subject, predicate)
+        log.warning(
+            "%s has a blank node for %s without any text (label, title, notation or description); it is left out",
+            subject,
+            predicate_name,
+        )
 
     def _blank_node_text(self, node):
         """
