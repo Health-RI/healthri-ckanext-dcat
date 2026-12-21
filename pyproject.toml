@@ -18,7 +18,7 @@ maintainers = [
     {name = "Seitenbau Govdata"},
     {name = "Stefan Oderbolz"}
 ]
-license = {text = "AGPL"}
+license = "AGPL-3.0-only"
 classifiers = [
     "Intended Audience :: Developers",
     "Development Status :: 5 - Production/Stable",
