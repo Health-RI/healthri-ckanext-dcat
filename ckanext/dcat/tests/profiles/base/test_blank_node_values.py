@@ -122,7 +122,7 @@ def test_a_blank_node_without_text_is_reported_in_the_log(caplog):
 
     messages = [r.getMessage() for r in caplog.records]
     assert len([m for m in messages if "without any text" in m]) == 1
-    assert "http://purl.org/dc/terms/relation" in messages[0]
+    assert "dct:relation" in messages[0]
 
 
 def test_a_single_value_read_reports_a_blank_node_without_text(caplog):
