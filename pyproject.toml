@@ -1,6 +1,6 @@
 [build-system]
-# setuptools stays: the ckanext namespace (ckanext/__init__.py) needs it.
-requires = ["setuptools>=62.6.0"]
+# setuptools stays: it declares the ckanext namespace (see setup.py). Below 82: pkg_resources and namespace_packages go away there.
+requires = ["setuptools>=62.6.0,<82"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -95,10 +95,6 @@ dcat_us_3 = "ckanext.dcat.profiles:DCATUS3Profile"
 schemaorg = "ckanext.dcat.profiles:SchemaOrgProfile"
 croissant = "ckanext.dcat.profiles:CroissantProfile"
 
-[tool.setuptools.packages.find]
-# Same packages as the old setup.cfg `packages = find:`: only directories with __init__.py under ckanext.
-namespaces = false
-include = ["ckanext*"]
 
 [tool.setuptools.package-data]
 # Replaces MANIFEST.in: templates, i18n catalogues, schemas and config declarations ship in the wheel.
