@@ -3,7 +3,7 @@ env:
     COLUMNS: 120
 on:
   push:
-    branches: ["master"]
+    branches: ["main"]
   pull_request:
   workflow_dispatch:
 
@@ -67,35 +67,51 @@ jobs:
       CKAN_DATASTORE_READ_URL: postgresql://datastore_read:pass@postgres/datastore_test
       CKAN_SOLR_URL: http://solr:8983/solr/ckan
       CKAN_REDIS_URL: redis://redis:6379/1
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
     steps:
     - uses: actions/checkout@v7
       with:
         persist-credentials: false
+        # SonarCloud needs the history to attribute new code
+        fetch-depth: 0
+    - name: Install uv
+      run: pip install uv==0.14.0
     - name: Install requirements (common)
       run: |
-        pip install -r requirements.txt
-        pip install -r dev-requirements.txt
-        pip install -e .
+        uv pip install --system -e '.[dev]'
         # Replace default path to CKAN core config file with the one on the container
         sed -i -e 's/use = config:.*/use = config:\/srv\/app\/src\/ckan\/test-core.ini/' test.ini
     - name: Setup other extensions
       run: |
         git clone https://github.com/ckan/ckanext-harvest
-        pip install -e ckanext-harvest
-        pip install -r ckanext-harvest/requirements.txt
+        uv pip install --system -e ckanext-harvest
+        uv pip install --system -r ckanext-harvest/requirements.txt
         git clone https://github.com/ckan/ckanext-scheming
-        pip install -e ckanext-scheming
+        uv pip install --system -e ckanext-scheming
         git clone https://github.com/ckan/ckanext-fluent
-        pip install -e ckanext-fluent
+        uv pip install --system -e ckanext-fluent
         git clone https://github.com/ckan/ckanext-dataset-series
-        pip install -e ckanext-dataset-series
+        uv pip install --system -e ckanext-dataset-series
     - name: Setup extension
       run: |
         ckan -c test.ini db init
         ckan -c test.ini db pending-migrations --apply
     - name: Run tests
-      run: pytest --ckan-ini=test.ini --cov=ckanext.dcat --cov-report=term-missing --cov-append --disable-warnings ckanext/dcat/tests
+      run: pytest --ckan-ini=test.ini --cov=ckanext.dcat --cov-report=term-missing --cov-report=xml:coverage.xml --cov-append --disable-warnings ckanext/dcat/tests
+    # Runs once, on the 2.12 leg, and is skipped for Dependabot runs and while no SONAR_TOKEN secret exists
+    # (secrets are not passed to Dependabot). The workflow does not fail without the secret.
+    - name: Install unzip
+      if: matrix.ckan-version == '2.12' && github.actor != 'dependabot[bot]' && env.SONAR_TOKEN != ''
+      run: apt-get update && apt-get install -y unzip
+    - name: SonarCloud scan
+      if: matrix.ckan-version == '2.12' && github.actor != 'dependabot[bot]' && env.SONAR_TOKEN != ''
+      uses: SonarSource/sonarqube-scan-action@v8
+      with:
+        skipSignatureVerification: true
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SONAR_HOST_URL: https://sonarcloud.io
 
   # The one check the branch ruleset requires: it fails when any job above failed or was skipped.
   test-summary:
