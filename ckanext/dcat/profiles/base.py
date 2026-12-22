@@ -12,7 +12,7 @@ from geomet import InvalidGeoJSONException, wkt
 from rdflib import BNode, Literal, URIRef, term, PROV
 from rdflib.namespace import ORG, RDF, RDFS, SKOS, XSD, Namespace
 
-from ckanext.dcat.problems import Problem
+from ckanext.dcat.problems import Problem, prop_name
 from ckanext.dcat.schema_fields import is_multiple_text
 from ckanext.dcat.utils import DCAT_EXPOSE_SUBCATALOGS
 from ckanext.dcat.validators import is_date, is_year, is_year_month
@@ -362,14 +362,28 @@ class RDFProfile(object):
                 self.report_problem(subject, predicate, "not an integer", object_value)
         return None
 
-    def report_problem(self, subject, predicate, reason, value=None):
+    def report_problem(self, subject, prop, reason, value=None):
         """
-        Record a value of the graph that this profile did not read, so that the harvest object of its dataset says which
-        property lost it (ckanext.dcat.problems). Only when the parser collects them.
+        Record a value of the graph that this profile read as nothing (dropped, or not imported): the harvest object of
+        its dataset then says which property lost it (ckanext.dcat.problems). ``prop`` is the RDF property or the schema
+        field. Without a collector (a parse that is not a harvest) the drop is logged in one line.
         """
+        label = self._prop_label(prop)
         if self.problems is not None:
-            local_name = str(predicate).rsplit("#", 1)[-1].rsplit("/", 1)[-1]
-            self.problems.append(Problem(str(subject), None, local_name, reason, value))
+            self.problems.append(Problem(str(subject), None, label, reason, value))
+            return
+        if value is None:
+            log.warning("dropped %s of %s: %s", label, subject, reason)
+        else:
+            log.warning("dropped %s of %s: %s (value %s)", label, subject, reason, str(value)[:60])
+
+    def _prop_label(self, prop):
+        """The prefixed name of an RDF property (``cv:frequency``) when the graph binds its namespace, else the local name."""
+        text = str(prop)
+        if not text.startswith("http"):
+            return text  # a schema field or a path already
+        qname = self.g.namespace_manager.normalizeUri(text)
+        return prop_name(text) if qname.startswith("<") else qname
 
     def _object_value_int_list(self, subject, predicate):
         """
@@ -386,7 +400,7 @@ class RDFProfile(object):
                 try:
                     object_values.append(int(float(object)))
                 except ValueError:
-                    pass
+                    self.report_problem(subject, predicate, "not an integer", object)
         return object_values
 
     def _object_value_float_list(self, subject, predicate):
@@ -404,7 +418,7 @@ class RDFProfile(object):
                 try:
                     object_values.append(float(object))
                 except ValueError:
-                    pass
+                    self.report_problem(subject, predicate, "not a number", object)
         return object_values
 
     def _object_value_list(self, subject, predicate):
@@ -439,14 +453,13 @@ class RDFProfile(object):
         """
         return self.g.namespace_manager.normalizeUri(predicate)
 
-    @staticmethod
-    def _warn_about_blank_node_without_text(subject, predicate_name):
-        """A blank node with no label, title, notation or description stands for nothing: say so, so that a
-        source that sends such nodes can be found."""
-        log.warning(
-            "%s has a blank node for %s without any text (label, title, notation or description); it is left out",
+    def _warn_about_blank_node_without_text(self, subject, predicate_name):
+        """A blank node with no label, title, notation or description stands for nothing: it is not read, and the
+        harvest object of its dataset says so."""
+        self.report_problem(
             subject,
             predicate_name,
+            "a blank node without any text (label, title, notation or description); it is left out",
         )
 
     def _blank_node_text(self, node):

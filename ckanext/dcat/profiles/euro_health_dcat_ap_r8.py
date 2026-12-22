@@ -160,11 +160,7 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
             if structured_data.strip().lower() in BOOLEANS:
                 dataset_dict["has_structured_data"] = BOOLEANS[structured_data.strip().lower()]
             else:
-                log.warning(
-                    "%s has healthdcatap:hasStructuredData %r, which is not a boolean; it is not read",
-                    dataset_ref,
-                    structured_data,
-                )
+                self.report_problem(dataset_ref, "hasStructuredData", "not a boolean", structured_data)
 
         for key, predicate in R8_AGENTS:
             agents = self._agents_details(dataset_ref, predicate)
@@ -245,14 +241,11 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
         """The values of a property the loaded schema holds once, sorted: the first is the one to keep."""
         values = sorted({str(value) for value in self.g.objects(subject_ref, predicate)})
         if len(values) > 1:
-            log.warning(
-                "%s has %d values for %s but the field %s holds one; only the first is kept (%r), dropped: %s",
+            self.report_problem(
                 subject_ref,
-                len(values),
-                predicate,
-                field,
-                values[0],
-                ", ".join(repr(value) for value in values[1:]),
+                "%s (%s)" % (self._prop_label(predicate), field),
+                "more than one value, only the first is kept: '%s'" % values[0],
+                ", ".join("'%s'" % v for v in values[1:]),
             )
         return values
 
@@ -353,11 +346,7 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
         if not contact_points:
             return
         if len(contact_points) > 1:
-            log.warning(
-                "%s has %d cv:contactPoint nodes but R8 allows one; only the first is read",
-                agent_ref,
-                len(contact_points),
-            )
+            self.report_problem(agent_ref, CV.contactPoint, "more than one contact point, R8 allows one: only the first is read")
         contact_point = contact_points[0]
 
         # cv:email, cv:contactPage and cv:telephone are 0..n on a cv:ContactPoint
@@ -378,12 +367,7 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
                 agent[key] = found
             else:
                 if len(found) > 1:
-                    log.warning(
-                        "%s has %d values for %s but the loaded schema holds one; only the first is kept",
-                        agent_ref,
-                        len(found),
-                        key,
-                    )
+                    self.report_problem(agent_ref, key, "more than one value, the schema holds one", ", ".join(found[1:]))
                 agent[key] = found[0]
 
         for key, predicate in (
@@ -491,11 +475,7 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
             elif frequencies:
                 entity["frequency"] = frequencies[0]
                 if len(frequencies) > 1:
-                    log.warning(
-                        "%s has %d cv:frequency but the loaded schema holds one; only the first is kept",
-                        node,
-                        len(frequencies),
-                    )
+                    self.report_problem(node, CV.frequency, "more than one frequency, the schema holds one", ", ".join(frequencies[1:]))
             if entity:
                 entities.append(entity)
         return entities
@@ -576,10 +556,10 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
         for resource_dict in dataset_dict.get("resources", []):
             nodes = list(self.g.objects(URIRef(resource_dict["distribution_ref"]), SPDX.checksum)) if resource_dict.get("distribution_ref") else []
             if len(nodes) > 1:
-                log.warning(
-                    "%s has %d spdx:checksum nodes but R8 allows one; only the last read is kept",
-                    resource_dict.get("uri"),
-                    len(nodes),
+                self.report_problem(
+                    resource_dict.get("uri") or resource_dict.get("distribution_ref"),
+                    SPDX.checksum,
+                    "%d spdx:checksum nodes, R8 allows one: only the last read is kept" % len(nodes),
                 )
             algorithm = str(resource_dict.pop("hash_algorithm", "") or "")
             value = str(resource_dict.pop("hash", "") or "").strip()
@@ -742,15 +722,13 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
             policies = list(self.g.objects(distribution_ref, ODRL.hasPolicy))
             iris = sorted(str(policy) for policy in policies if isinstance(policy, URIRef))
             if len(iris) < len(policies):
-                log.warning(
-                    "%s has an odrl:hasPolicy that is a blank node; only a policy with an IRI is kept",
-                    distribution_ref,
-                )
+                self.report_problem(distribution_ref, ODRL.hasPolicy, "a policy that is a blank node has no IRI")
             if len(iris) > 1:
-                log.warning(
-                    "%s has %d odrl:hasPolicy values but R8 allows one; only the first is kept",
+                self.report_problem(
                     distribution_ref,
-                    len(iris),
+                    ODRL.hasPolicy,
+                    "more than one policy, R8 allows one: only the first is kept: '%s'" % iris[0],
+                    ", ".join(iris[1:]),
                 )
             if not iris:
                 continue
@@ -887,14 +865,9 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
                 for subfield in [name for name in agent if name not in known]:
                     if not known and subfield not in CONTACT_POINT_SUBFIELDS:
                         continue  # the schema has no such agent field at all: nothing to compare with
-                    if self._holds_a_value(agent.pop(subfield, None)):
-                        log.warning(
-                            "%s: the %s %s has %s but the schema has no such subfield; it is not imported",
-                            dataset_ref or "dataset",
-                            key,
-                            agent.get("uri") or agent.get("name") or "(unnamed)",
-                            subfield,
-                        )
+                    dropped_value = agent.pop(subfield, None)
+                    if self._holds_a_value(dropped_value):
+                        self.report_problem(dataset_ref or "dataset", "%s.%s" % (key, subfield), "the schema has no such subfield", dropped_value)
 
     def _drop_from_the_activities(self, dataset_dict):
         """The R8 Activity has no prov:wasAssociatedWith, which the shared parse reads into each activity."""
@@ -917,11 +890,8 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
         changed = False
         for service in services:
             if "documentation" not in known and "documentation" in service:
-                service.pop("documentation")
-                log.warning(
-                    "data service %s has documentation but the schema has no such subfield; it is not imported",
-                    service.get("uri") or service.get("access_service_ref") or "(unnamed)",
-                )
+                documentation = service.pop("documentation")
+                self.report_problem(service.get("uri") or service.get("access_service_ref") or "(unnamed)", "access_services.documentation", "the schema has no such subfield", documentation)
                 changed = True
             if known:
                 changed |= self._drop_the_structures_the_schema_has_no_subfield_for(service, known, "data service")
@@ -941,12 +911,7 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
         for key in [k for k in item if k not in known]:
             value = item[key]
             if isinstance(value, dict) or (isinstance(value, list) and any(isinstance(v, dict) for v in value)):
-                log.warning(
-                    "%s %s has %s but the schema has no such subfield; it is not imported",
-                    what,
-                    item.get("uri") or item.get("access_service_ref") or "(unnamed)",
-                    key,
-                )
+                self.report_problem(item.get("uri") or item.get("access_service_ref") or "(unnamed)", "%s.%s" % (what, key), "the schema has no such subfield", value)
                 del item[key]
                 dropped = True
         return dropped
@@ -963,11 +928,7 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
     def _single_contact_url(self, contact):
         urls = self._strings(contact.get("url"))
         if len(urls) > 1:
-            log.warning(
-                "contact %s has %d URLs but R8 allows one vcard:hasURL; only the first is kept",
-                contact.get("uri") or contact.get("email") or "(unnamed)",
-                len(urls),
-            )
+            self.report_problem(contact.get("uri") or contact.get("email") or "(unnamed)", "url", "more than one URL, R8 allows one: only the first is kept", ", ".join(urls[1:]))
         return urls[0] if urls else ""
 
     def _make_contact_urls_single(self, dataset_dict):
@@ -1019,11 +980,7 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
             else:
                 role = roles[0] if roles else ""
                 if len(roles) > 1:
-                    log.warning(
-                        "%s has %d dcat:hadRole but qualified_attribution.role holds one; only the first is kept",
-                        node,
-                        len(roles),
-                    )
+                    self.report_problem(node, "dcat:hadRole", "more than one role, the schema holds one", ", ".join(roles[1:]))
             attributions.append({"role": role, "agent": agents})
         return attributions
 
@@ -1091,14 +1048,11 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
                 out[lang] = "\n\n".join(ordered)
                 continue
             if len(ordered) > 1:
-                log.warning(
-                    "%s has %d values in language %r for %s but the field holds one; only the first is kept (%r), dropped: %s",
+                self.report_problem(
                     subject,
-                    len(ordered),
-                    lang,
-                    self._predicate_name(predicate),
-                    ordered[0],
-                    ", ".join(repr(text) for text in ordered[1:]),
+                    predicate,
+                    "more than one value in language %s, only the first is kept: '%s'" % (lang, ordered[0]),
+                    ", ".join("'%s'" % v for v in ordered[1:]),
                 )
             out[lang] = ordered[0]
         for lang in self._form_languages or []:

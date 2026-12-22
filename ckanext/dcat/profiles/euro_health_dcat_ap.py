@@ -167,10 +167,10 @@ class EuropeanHealthDCATAPProfile(EuropeanDCATAP3Profile):
             # Only include the annotation if both body and target are valid URIs
             missing = [key for key in ("body", "target") if key not in annotation_dict]
             if missing:
-                log.warning(
-                    "%s is a quality annotation without an http(s) IRI as its %s; it is not read",
+                self.report_problem(
                     annotation_ref,
-                    " and ".join(missing),
+                    "annotation",
+                    "without an http(s) IRI as its %s; it is not read" % " and ".join(missing),
                 )
                 continue
 
@@ -198,14 +198,12 @@ class EuropeanHealthDCATAPProfile(EuropeanDCATAP3Profile):
         iris = [value for value in values if self._is_http_iri(value)]
         for value in values:
             if value not in iris:
-                log.warning("%s has %s %r, which is not an http(s) IRI; it is not read", subject, label, str(value))
+                self.report_problem(subject, label, "not an http(s) IRI", str(value))
         if len(iris) > 1:
-            log.warning(
-                "%s has %d %s IRIs but only one is read: %s is kept, dropped: %s",
+            self.report_problem(
                 subject,
-                len(iris),
                 label,
-                iris[0],
+                "more than one IRI, only the first is read: %s" % iris[0],
                 ", ".join(str(iri) for iri in iris[1:]),
             )
         return str(iris[0]) if iris else None
