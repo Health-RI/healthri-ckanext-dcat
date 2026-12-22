@@ -1220,6 +1220,7 @@ class RDFProfile(object):
                     wkt_value = wkt.dumps(json.loads(value), decimals=4)
                 except (TypeError, ValueError, InvalidGeoJSONException):
                     wkt_value = None
+                    self.report_problem(spatial_ref, predicate, "geometry could not be converted", value)
             else:
                 wkt_value = value
 
@@ -1242,6 +1243,7 @@ class RDFProfile(object):
                     geojson_value = json.dumps(wkt.loads(value))
                 except (TypeError, ValueError, InvalidGeoJSONException):
                     geojson_value = None
+                    self.report_problem(spatial_ref, predicate, "geometry could not be converted", value)
             else:
                 geojson_value = value
 
