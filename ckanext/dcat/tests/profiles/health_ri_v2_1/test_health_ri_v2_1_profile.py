@@ -45,6 +45,7 @@ SCHEMA_OF_THE_PACK = {
         _field("health_condition_of_interest", **LISTED),
         _field("anatomical_location_covered", **LISTED),
         _field("dataset_status"),
+        _field("spatial_coverage", repeating_subfields=[_field("uri")]),
         _field("sample", **LISTED),
         _field("provenance", repeating_subfields=[_field("label_translated", **FLUENT)]),
         _field("alternate_identifier", repeating_subfields=[_field("notation"), _field("schema_agency")]),
@@ -363,3 +364,34 @@ class TestWhatTheModelTypesDifferently:
         (variables,) = values(graph, HEALTHDCATAP.hasVariables)
         assert isinstance(variables, URIRef)
         assert not isinstance(variables, BNode)
+
+
+class TestGeographicalCoverage:
+    def test_a_place_is_read_as_an_iri_only(self):
+        dataset = parse(
+            PREFIXES
+            + """
+            <http://example.org/dataset> a dcat:Dataset ;
+                dct:spatial <https://sws.geonames.org/2750405/> , <http://publications.europa.eu/resource/authority/country/NLD> .
+            """
+        )
+
+        assert dataset["spatial_coverage"] == [
+            {"uri": "http://publications.europa.eu/resource/authority/country/NLD"},
+            {"uri": "https://sws.geonames.org/2750405/"},
+        ]
+
+    def test_a_location_with_a_geometry_or_a_text_is_not_read(self):
+        dataset = parse(
+            PREFIXES
+            + """
+            <http://example.org/dataset> a dcat:Dataset ; dct:spatial [ a dct:Location ; skos:prefLabel "Utrecht" ] , "Netherlands" .
+            """
+        )
+
+        assert "spatial_coverage" not in dataset
+
+    def test_a_place_is_serialized_as_an_iri(self):
+        graph = serialize({"spatial_coverage": [{"uri": "https://sws.geonames.org/2750405/"}]})
+
+        assert values(graph, DCT.spatial) == [URIRef("https://sws.geonames.org/2750405/")]

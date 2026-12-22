@@ -89,6 +89,7 @@ class HealthRIV21Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfile):
         self._read_the_activities(dataset_dict, dataset_ref)
         self._read_the_other_identifiers(dataset_dict, dataset_ref)
         self._read_the_listed_fields(dataset_dict, dataset_ref)
+        self._read_the_geographical_coverage(dataset_dict, dataset_ref)
         self._parse_access_service_details(dataset_dict)
 
         return dataset_dict
@@ -122,6 +123,12 @@ class HealthRIV21Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfile):
         self._write_quality_annotations_as_certificates(dataset_ref)
         self._add_the_service_identifiers(dataset_dict)
         self._write_what_the_model_types_differently(dataset_ref, dataset_dict)
+
+    def _read_the_geographical_coverage(self, dataset_dict, dataset_ref):
+        """The geographical coverage (``dct:spatial``) is an IRI in the model: a place of the EU authority lists,
+        GeoNames or CBS. A geometry, a bounding box, a centroid or a plain text is not read."""
+        places = sorted({str(place) for place in self.g.objects(dataset_ref, DCT.spatial) if isinstance(place, URIRef)})
+        self._replace_field(dataset_dict, "spatial_coverage", [{"uri": place} for place in places])
 
     @staticmethod
     def _replace_field(dataset_dict, key, value):
