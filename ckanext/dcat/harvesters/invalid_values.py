@@ -4,7 +4,8 @@ Import a harvested dataset without the values CKAN rejects.
 A remote catalogue can hold a value the metadata schema does not accept, for example a number of
 records that is not an integer. Without this module CKAN rejects the whole dataset with a validation
 error and the harvest object ends in an error. With it, the harvester imports the dataset without the
-values that failed validation and reports each one as a warning on the harvest object.
+values that failed validation and reports each one as an error on the harvest object (see problems.py): the job says
+on which property of which dataset or distribution the value was lost.
 
 Only a value is dropped, never the dataset: a dataset that still does not validate afterwards (a
 missing title, an unknown organization) is reported with its original error.
@@ -22,10 +23,6 @@ log = logging.getLogger(__name__)
 
 # A dataset without one of these cannot be stored, so an error on them is never worked around.
 PROTECTED_KEYS = ("id", "name", "title", "owner_org", "type", "state")
-
-# What the warning on the harvest object starts with.
-WARNING_PREFIX = "Warning: imported without the invalid value"
-
 
 def _is_message_list(errors):
     return isinstance(errors, (list, tuple)) and all(isinstance(item, str) for item in errors)
@@ -80,12 +77,6 @@ def without_invalid_values(value, errors, path="", per_item=True):
     return dropped
 
 
-def describe(dropped):
-    """One line that names every dropped value, with the value and what CKAN said about it."""
-    parts = ["%s = %r (%s)" % (label, value, "; ".join(messages)) for label, value, messages in dropped]
-    return "%s: %s" % (WARNING_PREFIX, ", ".join(parts))
-
-
 def call_dropping_invalid_values(action, context, dataset, before_retry=None):
     """
     Call a CKAN action (``package_create`` or ``package_update``) with ``dataset``. When it fails on
@@ -95,12 +86,12 @@ def call_dropping_invalid_values(action, context, dataset, before_retry=None):
     before the call (the harvest object's package id). ``before_retry`` is called without arguments
     after the values are dropped and before the retry, to do that bookkeeping again.
 
-    Returns ``(result, warning)``: the result of the action, and a line that names the dropped values
-    (``None`` when nothing was dropped). ``dataset`` is changed in place to what was stored. A dataset
-    that does not validate after the values are dropped raises the original ``ValidationError``.
+    Returns ``(result, dropped)``: the result of the action, and the dropped values as ``(path, value, messages)``
+    tuples (empty when nothing was dropped; see without_invalid_values). ``dataset`` is changed in place to what was
+    stored. A dataset that does not validate after the values are dropped raises the original ``ValidationError``.
     """
     try:
-        return action(context.copy(), dataset), None
+        return action(context.copy(), dataset), []
     except toolkit.ValidationError as error:
         # First without the failing items of a list only, then, if that does not validate, without the lists
         attempts = []
@@ -127,6 +118,5 @@ def call_dropping_invalid_values(action, context, dataset, before_retry=None):
 
     dataset.clear()
     dataset.update(cleaned)
-    warning = describe(dropped)
-    log.warning(warning)
-    return result, warning
+    log.warning("imported %s without %d invalid value(s)", dataset.get("id") or "a dataset", len(dropped))
+    return result, dropped

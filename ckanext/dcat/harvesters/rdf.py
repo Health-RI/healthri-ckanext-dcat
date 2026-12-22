@@ -14,7 +14,9 @@ import ckan.lib.plugins as lib_plugins
 from ckanext.harvest.model import HarvestObject, HarvestObjectExtra, HarvestSource
 from ckanext.harvest.logic.schema import unicode_safe
 from ckanext.dcat.harvesters.base import DCATHarvester
+from ckanext.dcat.harvesters.guard import guard_fetch, guard_gather, guard_import
 from ckanext.dcat.harvesters.invalid_values import call_dropping_invalid_values
+from ckanext.dcat.problems import messages_for_drops, messages_for_parse_problems
 from ckanext.dcat.metadata_profiles import (
     METADATA_PROFILE_EXTRA,
     MetadataProfileError,
@@ -212,6 +214,7 @@ class DCATRDFHarvester(DCATHarvester):
         '''
         return resolve_source_profile(source_config, p.toolkit.config).name
 
+    @guard_gather
     def gather_stage(self, harvest_job):
 
         log.debug('In DCATRDFHarvester gather_stage')
@@ -307,7 +310,8 @@ class DCATRDFHarvester(DCATHarvester):
                     guids_in_source,
                     is_series=True,
                     series_mapping=series_mapping,
-                    metadata_profile=profile_name
+                    metadata_profile=profile_name,
+                    problems=parser.problems,
                 )
 
                 object_ids += self._parse_and_collect(
@@ -316,7 +320,8 @@ class DCATRDFHarvester(DCATHarvester):
                     harvest_job,
                     guids_in_source,
                     is_series=False,
-                    metadata_profile=profile_name
+                    metadata_profile=profile_name,
+                    problems=parser.problems,
                 )
             except Exception as e:
                 self._save_gather_error('Error when processsing dataset: %r / %s' % (e, traceback.format_exc()),
@@ -333,10 +338,12 @@ class DCATRDFHarvester(DCATHarvester):
 
         return object_ids
 
+    @guard_fetch
     def fetch_stage(self, harvest_object):
         # Nothing to do here
         return True
 
+    @guard_import
     def import_stage(self, harvest_object):
 
         log.debug('In DCATRDFHarvester import_stage')
@@ -421,13 +428,14 @@ class DCATRDFHarvester(DCATHarvester):
             action = p.toolkit.get_action(action_name)
             if not drop_invalid_values:
                 action(context, dataset)
-                return None
+                return []
             return call_dropping_invalid_values(action, context, dataset, before_retry=before_retry)[1]
 
-        def report_dropped_values(warning):
-            # Saved as soon as the dataset is stored, so it is kept when a later step of the import fails
-            if warning:
-                self._save_object_error(warning, harvest_object, 'Import')
+        def report_dropped_values(dropped):
+            # One error per value, saved as soon as the dataset is stored, so it is kept when a later step fails. The
+            # dataset is imported (the values are left out): the errors do not make the job fail.
+            for message in messages_for_drops(dropped, dataset):
+                self._save_object_error(message, harvest_object, 'Import')
 
         def save_reference(defer_constraints=False):
             # Save reference to the package on the object
@@ -693,8 +701,11 @@ class DCATRDFHarvester(DCATHarvester):
         guids_in_source,
         is_series=False,
         series_mapping=None,
-        metadata_profile=None
+        metadata_profile=None,
+        problems=None,
     ):
+        # problems, when given, is the parser's list of what the profiles did not read: the ones about an item are
+        # saved on its object as errors and taken off the list
         # series_mapping, when given, is filled with the RDF URI -> id and name of each item
         # metadata_profile, when given, is recorded on each item as the extra 'metadata_profile': the profile the
         # item was harvested with, so a consumer can tell which model it follows without asking the source
@@ -747,5 +758,11 @@ class DCATRDFHarvester(DCATHarvester):
             obj = HarvestObject(guid=guid, job=harvest_job, content=json.dumps(item))
             obj.save()
             object_ids.append(obj.id)
+
+            if problems:
+                messages, rest = messages_for_parse_problems(problems, item)
+                problems[:] = rest
+                for message in messages:
+                    self._save_object_error(message, obj, "Import")
 
         return object_ids

@@ -57,6 +57,8 @@ class RDFProcessor(object):
 
         '''
         self.keep_invalid_values = keep_invalid_values
+        # What the profiles did not read, per dataset (ckanext.dcat.problems); the harvester saves them on the object
+        self.problems = []
         if not profiles:
             profiles = config.get(RDF_PROFILES_CONFIG_OPTION, None)
             if profiles:
@@ -217,6 +219,7 @@ class RDFParser(RDFProcessor):
                     compatibility_mode=self.compatibility_mode
                 )
                 profile.keep_invalid_values = self.keep_invalid_values
+                profile.problems = self.problems
                 dataset_dict = profile.parse_dataset(dataset_dict, dataset_ref)
 
             # Add in_series if present in RDF and mapped
@@ -254,6 +257,7 @@ class RDFParser(RDFProcessor):
                     compatibility_mode=self.compatibility_mode
                 )
                 profile.keep_invalid_values = self.keep_invalid_values
+                profile.problems = self.problems
                 dataset_dict = profile.parse_dataset(dataset_dict, dataset_ref)
 
             yield dataset_dict

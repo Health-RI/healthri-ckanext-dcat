@@ -6,12 +6,8 @@ import pytest
 
 import ckan.plugins.toolkit as toolkit
 
-from ckanext.dcat.harvesters.invalid_values import (
-    WARNING_PREFIX,
-    call_dropping_invalid_values,
-    describe,
-    without_invalid_values,
-)
+from ckanext.dcat.harvesters.invalid_values import call_dropping_invalid_values, without_invalid_values
+from ckanext.dcat.problems import messages_for_drops
 
 INVALID_INTEGER = ["Invalid integer"]
 
@@ -110,10 +106,10 @@ class TestListsOfValues:
 
         dataset = {"id": "1", "language": ["en", "xx"]}
 
-        _, warning = call_dropping_invalid_values(action, {}, dataset)
+        _, dropped = call_dropping_invalid_values(action, {}, dataset)
 
         assert dataset["language"] == ["en"]
-        assert "language (some of the values) = ['xx']" in warning
+        assert [(path, value) for path, value, _ in dropped] == [("language (some of the values)", ["xx"])]
 
     def test_the_whole_list_is_dropped_when_the_dataset_does_not_validate_without_the_item_alone(self):
         calls = []
@@ -130,10 +126,10 @@ class TestListsOfValues:
         steps = []
         dataset = {"id": "1", "language": ["en", "xx"]}
 
-        _, warning = call_dropping_invalid_values(action, {}, dataset, before_retry=lambda: steps.append("bookkeeping"))
+        _, dropped = call_dropping_invalid_values(action, {}, dataset, before_retry=lambda: steps.append("bookkeeping"))
 
         assert "language" not in dataset
-        assert "language = ['en', 'xx']" in warning
+        assert [(path, value) for path, value, _ in dropped] == [("language", ["en", "xx"])]
         assert len(calls) == 3 and steps == ["bookkeeping", "bookkeeping"]
 
     def test_the_original_error_is_raised_when_neither_attempt_validates(self):
@@ -146,10 +142,35 @@ class TestListsOfValues:
         assert raised.value.error_dict["language"] == self.CHOICE
 
 
-def test_the_warning_names_the_value_and_what_ckan_said():
-    line = describe([("number_of_records", "about 1000", INVALID_INTEGER)])
+def test_the_message_names_the_dataset_the_property_and_the_value():
+    dataset = {"title": "Cohort registry", "uri": "https://example.org/d/1"}
 
-    assert line == WARNING_PREFIX + ": number_of_records = 'about 1000' (Invalid integer)"
+    (message,) = messages_for_drops([("number_of_records", "about 1000", INVALID_INTEGER)], dataset)
+
+    assert message == (
+        "Cohort registry | dataset https://example.org/d/1 | property number_of_records | "
+        "Invalid integer (value about 1000)"
+    )
+
+
+def test_a_resource_path_names_the_distribution():
+    dataset = {
+        "title": "Cohort registry",
+        "uri": "https://example.org/d/1",
+        "resources": [{"title": "Export", "uri": "https://example.org/d/1/export"}],
+    }
+
+    (message,) = messages_for_drops([("resources[0].size", "large", INVALID_INTEGER)], dataset)
+
+    assert message.startswith("Cohort registry | distribution Export | property size | Invalid integer")
+
+
+def test_a_message_is_at_most_300_characters():
+    dataset = {"title": "t" * 500, "uri": "https://example.org/d/1"}
+
+    (message,) = messages_for_drops([("number_of_records", "x" * 500, INVALID_INTEGER)], dataset)
+
+    assert len(message) <= 300
 
 
 class Action:
@@ -174,19 +195,19 @@ class TestCallDroppingInvalidValues:
         action = Action()
         dataset = {"id": "1", "title": "t"}
 
-        result, warning = call_dropping_invalid_values(action, {"user": "u"}, dataset)
+        result, dropped = call_dropping_invalid_values(action, {"user": "u"}, dataset)
 
-        assert (result, warning) == ("1", None) and dataset == {"id": "1", "title": "t"} and len(action.calls) == 1
+        assert (result, dropped) == ("1", []) and dataset == {"id": "1", "title": "t"} and len(action.calls) == 1
 
-    def test_a_dataset_with_an_invalid_value_is_imported_without_it_and_a_warning_is_returned(self):
+    def test_a_dataset_with_an_invalid_value_is_imported_without_it_and_the_value_is_returned(self):
         action = Action()
         dataset = {"id": "1", "title": "t", "number_of_records": "lots"}
 
-        result, warning = call_dropping_invalid_values(action, {"user": "u"}, dataset)
+        result, dropped = call_dropping_invalid_values(action, {"user": "u"}, dataset)
 
         assert result == "1"
         assert dataset == {"id": "1", "title": "t"}  # what was stored
-        assert "number_of_records = 'lots'" in warning and warning.startswith(WARNING_PREFIX)
+        assert [(path, value) for path, value, _ in dropped] == [("number_of_records", "lots")]
         assert len(action.calls) == 2
 
     def test_the_original_error_is_raised_when_the_dataset_still_fails(self):

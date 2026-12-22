@@ -12,6 +12,7 @@ from geomet import InvalidGeoJSONException, wkt
 from rdflib import BNode, Literal, URIRef, term, PROV
 from rdflib.namespace import ORG, RDF, RDFS, SKOS, XSD, Namespace
 
+from ckanext.dcat.problems import Problem
 from ckanext.dcat.schema_fields import is_multiple_text
 from ckanext.dcat.utils import DCAT_EXPOSE_SUBCATALOGS
 from ckanext.dcat.validators import is_date, is_year, is_year_month
@@ -146,6 +147,8 @@ class RDFProfile(object):
     # rejects it and a harvester that imports without invalid values can report it) instead of being
     # lost. The parser sets it; see RDFParser(keep_invalid_values=...).
     keep_invalid_values = False
+    # The list the parser collects what it did not read in (None: nothing is collected), see report_problem
+    problems = None
 
     # Cache for mappings of licenses URL/title to ID built when needed in
     # _license().
@@ -356,7 +359,17 @@ class RDFProfile(object):
             except (ValueError, OverflowError):
                 if keep_invalid:
                     return object_value
+                self.report_problem(subject, predicate, "not an integer", object_value)
         return None
+
+    def report_problem(self, subject, predicate, reason, value=None):
+        """
+        Record a value of the graph that this profile did not read, so that the harvest object of its dataset says which
+        property lost it (ckanext.dcat.problems). Only when the parser collects them.
+        """
+        if self.problems is not None:
+            local_name = str(predicate).rsplit("#", 1)[-1].rsplit("/", 1)[-1]
+            self.problems.append(Problem(str(subject), None, local_name, reason, value))
 
     def _object_value_int_list(self, subject, predicate):
         """

@@ -22,7 +22,6 @@ import ckan.plugins as p
 import ckanext.harvest.model as harvest_model
 from ckantoolkit.tests import helpers
 
-from ckanext.dcat.harvesters.invalid_values import WARNING_PREFIX
 from ckanext.dcat.tests.harvester import test_harvester
 from ckanext.dcat.tests.harvester.test_harvester import FunctionalHarvestTest, clean_queues  # noqa: F401
 
@@ -295,7 +294,7 @@ class TestIdentityAndImport(FunctionalHarvestTest):
         package = helpers.call_action("package_show", id=harvest_object.package_id)
         assert package["version"] == "1.0"
         errors = [error.message for obj in _guid_objects(first["id"]) for error in obj.errors]
-        assert errors and not any(m.startswith(WARNING_PREFIX) for m in errors)
+        assert errors and not any(" | property " in m for m in errors)
 
     @responses.activate
     def test_a_source_that_drops_invalid_values_imports_the_dataset_without_them_and_reports_them(self):
@@ -308,7 +307,7 @@ class TestIdentityAndImport(FunctionalHarvestTest):
         package = helpers.call_action("package_show", id=harvest_object.package_id)
         assert not package.get("version")
         messages = [error.message for error in harvest_object.errors]
-        assert len(messages) == 1 and messages[0].startswith(WARNING_PREFIX) and "version" in messages[0]
+        assert len(messages) == 1 and " | property version | " in messages[0] and "(value 2." in messages[0]
 
     @responses.activate
     def test_a_resource_size_that_is_not_an_integer_is_left_out_and_reported_when_the_source_drops_invalid_values(self):
@@ -323,8 +322,8 @@ class TestIdentityAndImport(FunctionalHarvestTest):
         assert resource["url"] == "https://data.some.org/files/1"
         assert not resource.get("size")
         messages = [error.message for error in harvest_object.errors]
-        assert len(messages) == 1 and messages[0].startswith(WARNING_PREFIX)
-        assert "resources[0].size = 'large'" in messages[0]
+        assert len(messages) == 1 and messages[0].startswith("%s | distribution " % messages[0].split(" | ")[0])
+        assert " | property size | " in messages[0] and "(value large)" in messages[0]
 
     @responses.activate
     def test_the_report_is_kept_when_a_plugin_fails_after_the_import(self):
@@ -336,7 +335,7 @@ class TestIdentityAndImport(FunctionalHarvestTest):
 
         (harvest_object,) = _guid_objects(first["id"])
         messages = [error.message for error in harvest_object.errors]
-        assert any(m.startswith(WARNING_PREFIX) for m in messages)
+        assert any(" | property " in m for m in messages)
         assert any("plugin failed" in m for m in messages)
 
     @responses.activate
