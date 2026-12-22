@@ -266,7 +266,7 @@ class TestIdentityAndImport(FunctionalHarvestTest):
         assert _datasets().count() == 2
 
     @responses.activate
-    def test_a_resource_size_that_is_not_an_integer_is_left_out_without_a_report_by_default(self):
+    def test_a_resource_size_that_is_not_an_integer_is_left_out_and_reported_on_its_property(self):
         self._serve(FIRST_URL, BAD_SIZE)
         first = self._source(FIRST_URL, "first-source")
 
@@ -276,7 +276,9 @@ class TestIdentityAndImport(FunctionalHarvestTest):
         package = helpers.call_action("package_show", id=harvest_object.package_id)
         (resource,) = package["resources"]
         assert not resource.get("size")
-        assert not harvest_object.errors
+        (error,) = harvest_object.errors
+        assert "property dcat:byteSize" in error.message and "not an integer" in error.message
+        assert harvest_object.report_status == "added", "the dataset is still imported"
 
     @responses.activate
     def test_a_dataset_that_does_not_validate_is_rejected_by_default_and_its_last_good_version_stays(self):
