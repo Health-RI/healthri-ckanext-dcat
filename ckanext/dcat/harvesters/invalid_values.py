@@ -118,5 +118,4 @@ def call_dropping_invalid_values(action, context, dataset, before_retry=None):
 
     dataset.clear()
     dataset.update(cleaned)
-    log.warning("imported %s without %d invalid value(s)", dataset.get("id") or "a dataset", len(dropped))
     return result, dropped

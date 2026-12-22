@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from ckanext.dcat import problems
 from ckanext.dcat.harvesters import guard
-from ckanext.dcat.problems import Problem, messages_for_parse_problems, problem_message
+from ckanext.dcat.problems import Problem, messages_for_parse_problems, object_error_messages, problem_message
 
 DATASET = {"title": "Cohort registry", "uri": "https://example.org/d/1", "resources": [
     {"title": "Export", "uri": "https://example.org/d/1/export"},
@@ -38,15 +38,32 @@ def test_a_parse_problem_about_a_resource_names_the_distribution():
         Problem("https://example.org/d/1", None, "numberOfRecords", "not an integer", "lots"),
         Problem("https://example.org/other", None, "title", "x", None),
     ]
-    messages, rest = messages_for_parse_problems(records, DATASET)
+    messages = messages_for_parse_problems(records, DATASET)
     assert messages[0].startswith("Cohort registry | distribution https://example.org/d/1/export | property size")
     assert messages[1].startswith("Cohort registry | dataset https://example.org/d/1 | property numberOfRecords")
-    assert rest == [records[2]]
+    assert messages[2].startswith("Cohort registry | dataset https://example.org/other | property title")
 
 
 def test_a_dataset_without_problems_has_no_messages():
-    messages, rest = messages_for_parse_problems([], DATASET)
-    assert messages == [] and rest == []
+    assert messages_for_parse_problems([], DATASET) == []
+
+
+def test_identical_messages_are_saved_once():
+    messages = ["a | dataset x | property p | r", "a | dataset x | property p | r", "b"]
+    assert object_error_messages(messages) == ["a | dataset x | property p | r", "b"]
+
+
+def test_more_than_the_cap_gives_the_cap_and_one_count_message():
+    messages = [f"m{i}" for i in range(problems.MAX_OBJECT_ERRORS + 7)]
+    saved = object_error_messages(messages)
+    assert saved[: problems.MAX_OBJECT_ERRORS] == messages[: problems.MAX_OBJECT_ERRORS]
+    assert saved[-1] == "7 more dropped values"
+    assert len(saved) == problems.MAX_OBJECT_ERRORS + 1
+
+
+def test_at_the_cap_there_is_no_count_message():
+    messages = [f"m{i}" for i in range(problems.MAX_OBJECT_ERRORS)]
+    assert object_error_messages(messages) == messages
 
 
 class Recorder:

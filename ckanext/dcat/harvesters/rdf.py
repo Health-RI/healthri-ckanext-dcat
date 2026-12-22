@@ -16,7 +16,7 @@ from ckanext.harvest.logic.schema import unicode_safe
 from ckanext.dcat.harvesters.base import DCATHarvester
 from ckanext.dcat.harvesters.guard import guard_fetch, guard_gather, guard_import
 from ckanext.dcat.harvesters.invalid_values import call_dropping_invalid_values
-from ckanext.dcat.problems import messages_for_drops, messages_for_parse_problems
+from ckanext.dcat.problems import messages_for_drops, messages_for_parse_problems, object_error_messages
 from ckanext.dcat.metadata_profiles import (
     METADATA_PROFILE_EXTRA,
     MetadataProfileError,
@@ -434,7 +434,7 @@ class DCATRDFHarvester(DCATHarvester):
         def report_dropped_values(dropped):
             # One error per value, saved as soon as the dataset is stored, so it is kept when a later step fails. The
             # dataset is imported (the values are left out): the errors do not make the job fail.
-            for message in messages_for_drops(dropped, dataset):
+            for message in object_error_messages(messages_for_drops(dropped, dataset)):
                 self._save_object_error(message, harvest_object, 'Import')
 
         def save_reference(defer_constraints=False):
@@ -713,6 +713,11 @@ class DCATRDFHarvester(DCATHarvester):
         label = "dataset series" if is_series else "dataset"
 
         for item in items:
+            # The parser parses one dataset per step, so the problems now on the list are this item's: they are taken
+            # off here, before a skipped item (no GUID) could pass them on to the next one.
+            item_problems = list(problems or [])
+            if problems:
+                del problems[:]
             original_title = item.get("title", label)
             if not item.get("name"):
                 item["name"] = self._gen_new_name(original_title)
@@ -759,10 +764,7 @@ class DCATRDFHarvester(DCATHarvester):
             obj.save()
             object_ids.append(obj.id)
 
-            if problems:
-                messages, rest = messages_for_parse_problems(problems, item)
-                problems[:] = rest
-                for message in messages:
-                    self._save_object_error(message, obj, "Import")
+            for message in object_error_messages(messages_for_parse_problems(item_problems, item)):
+                self._save_object_error(message, obj, "Import")
 
         return object_ids
