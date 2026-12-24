@@ -37,7 +37,7 @@ jobs:
     permissions:
       contents: read
     container:
-      image: ckan/ckan-dev:2.11-py3.11
+      image: ckan/ckan-dev:2.11.8-py3.11
       options: --user root
     services:
       solr:
