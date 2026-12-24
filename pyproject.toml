@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ckanext-dcat"
 # Placeholder: the Release workflow stamps the real version (first release 1.0.0) into this line.
-version = "0.0.0"
+version = "1.0.2"
 description = "Plugins for exposing and consuming DCAT metadata on CKAN"
 requires-python = ">=3.11"
 authors = [
