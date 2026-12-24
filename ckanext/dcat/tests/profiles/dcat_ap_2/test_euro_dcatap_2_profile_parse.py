@@ -1,22 +1,16 @@
 # -*- coding: utf-8 -*-
 
-import os
 import json
 
-import pytest
 
 from rdflib import Graph, URIRef, BNode, Literal
 from rdflib.namespace import RDF
 
-from ckan.plugins import toolkit
 
-from ckantoolkit import config
-from ckantoolkit.tests import helpers, factories
 
-from ckanext.dcat.processors import RDFParser, RDFSerializer
-from ckanext.dcat.profiles import (DCAT, DCT, ADMS, LOCN, SKOS, GSP, RDFS,
-                                   GEOJSON_IMT, VCARD, XSD)
-from ckanext.dcat.utils import DCAT_EXPOSE_SUBCATALOGS, DCAT_CLEAN_TAGS
+from ckanext.dcat.processors import RDFParser
+from ckanext.dcat.profiles import (DCAT, DCT, LOCN, SKOS, GSP, RDFS,
+                                   GEOJSON_IMT, XSD)
 from ckanext.dcat.tests.utils import BaseParseTest
 
 DCAT_AP_2_PROFILE = 'euro_dcat_ap_2'
@@ -531,7 +525,7 @@ class TestEuroDCATAP2ProfileParsing(BaseParseTest):
         # Resources
         assert len(dataset['resources']) == 1
 
-        resource = dataset['resources'][0]
+        dataset['resources'][0]
 
         dist_applicable_legislation_list = [applicable_legislation, applicable_legislation_alt]
         assert dist_applicable_legislation_list == applicable_legislation_list

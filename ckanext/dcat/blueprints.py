@@ -1,7 +1,5 @@
 from flask import Blueprint, jsonify, make_response
 
-import ckantoolkit as toolkit
-
 from ckan.views.dataset import CreateView
 
 import ckan.plugins.toolkit as toolkit

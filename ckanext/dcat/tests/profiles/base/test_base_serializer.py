@@ -1,8 +1,8 @@
 
 from ckantoolkit import config
 
-from rdflib import URIRef, Literal
-from rdflib.namespace import Namespace, RDF
+from rdflib import Literal
+from rdflib.namespace import Namespace
 
 from ckanext.dcat.processors import (
     RDFSerializer,

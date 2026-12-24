@@ -5,10 +5,7 @@ import pytest
 from rdflib import Graph, URIRef, BNode, Literal
 from rdflib.namespace import RDF
 
-from ckan.plugins import toolkit
 
-from ckantoolkit import config
-from ckantoolkit.tests import helpers, factories
 
 from ckanext.dcat.processors import RDFParser, RDFSerializer
 from ckanext.dcat.profiles import (DCAT, DCT, ADMS, LOCN, SKOS, GSP, RDFS,
@@ -697,7 +694,7 @@ class TestEuroDCATAPProfileParsing(BaseParseTest):
         )
         assert (u'https://example.com/my/format' ==
             resources[0].get('format'))
-        assert None == resources[0].get('mimetype')
+        assert resources[0].get('mimetype') is None
 
     def test_distribution_dct_format_mediatype_text(self):
         resources = self._build_and_parse_format_mediatype_graph(

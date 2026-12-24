@@ -6,16 +6,10 @@ from ckan.tests.helpers import call_action
 from ckanext.dcat.processors import RDFSerializer, RDFParser
 from ckanext.dcat.profiles import (
     DCAT,
-    DCATAP,
     DCT,
     ADMS,
     VCARD,
-    FOAF,
-    SKOS,
-    LOCN,
-    GSP,
     OWL,
-    SPDX,
     RDFS,
 )
 from ckanext.dcat.tests.utils import BaseSerializeTest, BaseParseTest

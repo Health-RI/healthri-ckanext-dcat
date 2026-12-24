@@ -25,10 +25,8 @@ from .base import (
     FOAF,
     SCHEMA,
     LOCN,
-    GSP,
     OWL,
     SPDX,
-    GEOJSON_IMT,
     namespaces,
 )
 
@@ -666,7 +664,7 @@ class BaseEuropeanDCATAPProfile(RDFProfile):
 
             # Set default license for distribution if needed and available
 
-            if resource_license_fallback and not (distribution, DCT.license, None) in g:
+            if resource_license_fallback and (distribution, DCT.license, None) not in g:
                 g.add(
                     (
                         distribution,

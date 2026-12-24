@@ -862,12 +862,12 @@ class EuropeanHealthDCATAPR8Profile(HealthRDFHelpers, EuropeanHealthDCATAPProfil
         for key in CHECKED_AGENT_FIELDS:
             known = self._subfields(self._schema_field(key))
             for agent in self._as_list_of_dicts(dataset_dict.get(key)):
-                for subfield in [name for name in agent if name not in known]:
-                    if not known and subfield not in CONTACT_POINT_SUBFIELDS:
+                for unknown in [name for name in agent if name not in known]:
+                    if not known and unknown not in CONTACT_POINT_SUBFIELDS:
                         continue  # the schema has no such agent field at all: nothing to compare with
-                    dropped_value = agent.pop(subfield, None)
+                    dropped_value = agent.pop(unknown, None)
                     if self._holds_a_value(dropped_value):
-                        self.report_problem(dataset_ref or "dataset", "%s.%s" % (key, subfield), "the schema has no such subfield", dropped_value)
+                        self.report_problem(dataset_ref or "dataset", "%s.%s" % (key, unknown), "the schema has no such subfield", dropped_value)
 
     def _drop_from_the_activities(self, dataset_dict):
         """The R8 Activity has no prov:wasAssociatedWith, which the shared parse reads into each activity."""

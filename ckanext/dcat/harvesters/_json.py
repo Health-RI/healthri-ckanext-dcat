@@ -1,3 +1,4 @@
+from sqlalchemy import true
 import json
 import logging
 from hashlib import sha1
@@ -70,7 +71,7 @@ class DCATJSONHarvester(DCATHarvester):
         # Get the previous guids for this source
         query = \
             model.Session.query(HarvestObject.guid, HarvestObject.package_id) \
-            .filter(HarvestObject.current == True) \
+            .filter(HarvestObject.current == true()) \
             .filter(HarvestObject.harvest_source_id == harvest_job.source.id)
         guid_to_package_id = {}
 
@@ -214,7 +215,7 @@ class DCATJSONHarvester(DCATHarvester):
         previous_object = model.Session.query(HarvestObject) \
             .filter(HarvestObject.guid == harvest_object.guid) \
             .filter(HarvestObject.harvest_source_id == harvest_object.harvest_source_id) \
-            .filter(HarvestObject.current == True) \
+            .filter(HarvestObject.current == true()) \
             .first()
 
         # Flag previous object as not current anymore

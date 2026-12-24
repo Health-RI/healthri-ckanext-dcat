@@ -300,7 +300,7 @@ class TestEndpoints:
 
     def test_catalog_modified_date(self, app):
 
-        dataset1 = factories.Dataset(title="First dataset")
+        factories.Dataset(title="First dataset")
         time.sleep(1)
         dataset2 = factories.Dataset(title="Second dataset")
 
@@ -350,7 +350,7 @@ class TestEndpoints:
             title="First dataset", tags=[{"name": "economy"}, {"name": "statistics"}]
         )
         dataset2 = factories.Dataset(title="Second dataset", tags=[{"name": "economy"}])
-        dataset3 = factories.Dataset(
+        factories.Dataset(
             title="Third dataset", tags=[{"name": "statistics"}]
         )
 
@@ -583,7 +583,7 @@ class TestTranslations:
         response = app.get(url)
 
         assert "Notes de la versió" in response.body
-        assert not "Version notes" in response.body
+        assert "Version notes" not in response.body
 
     @pytest.mark.ckan_config("ckanext.dcat.translate_keys", False)
     def test_labels_disable_by_config(self, app):
@@ -593,8 +593,8 @@ class TestTranslations:
 
         response = app.get(url)
 
-        assert not "Notes de la versió" in response.body
-        assert not "Version notes" in response.body
+        assert "Notes de la versió" not in response.body
+        assert "Version notes" not in response.body
         assert "version_notes" in response.body
 
 
@@ -620,7 +620,7 @@ class TestStructuredData:
         url = url_for("dataset.read", id=dataset["name"])
 
         response = app.get(url)
-        assert not '<script type="application/ld+json">' in response.body
+        assert '<script type="application/ld+json">' not in response.body
 
 
 @pytest.mark.usefixtures("with_plugins", "clean_db", "clean_index")

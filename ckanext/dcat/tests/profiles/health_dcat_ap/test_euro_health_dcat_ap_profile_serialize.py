@@ -2,7 +2,6 @@ import json
 
 import pytest
 from ckan.tests.helpers import call_action
-from geomet import wkt
 from rdflib import Graph, PROV, Literal
 from rdflib.term import URIRef
 from rdflib.namespace import Namespace
@@ -10,18 +9,11 @@ from rdflib.namespace import Namespace
 from ckanext.dcat import utils
 from ckanext.dcat.processors import RDFSerializer
 from ckanext.dcat.profiles import (
-    ADMS,
     DCAT,
-    DCATAP,
     DCT,
     FOAF,
-    GSP,
-    LOCN,
-    OWL,
     RDF,
     RDFS,
-    SKOS,
-    SPDX,
     VCARD,
     XSD,
 )

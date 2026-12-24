@@ -14,7 +14,6 @@ import ckan.plugins as p
 from ckantoolkit import config
 from ckantoolkit.tests import helpers
 
-import ckanext.harvest.model as harvest_model
 from ckanext.harvest import queue
 
 from ckanext.dcat.harvesters import DCATRDFHarvester
@@ -263,7 +262,7 @@ class TestDCATHarvestUnit(object):
 
         guid = DCATRDFHarvester()._get_guid(dataset)
 
-        assert guid == None
+        assert guid is None
 
 
 class FunctionalHarvestTest(object):
@@ -1663,15 +1662,15 @@ class TestDCATRDFHarvester(object):
     def test_validates_correct_config(self):
         harvester = DCATRDFHarvester()
 
-        for config in ['{}', '{"rdf_format":"text/turtle"}']:
-            assert config == harvester.validate_config(config)
+        for source_config in ['{}', '{"rdf_format":"text/turtle"}']:
+            assert source_config == harvester.validate_config(source_config)
 
     def test_does_not_validate_incorrect_config(self):
         harvester = DCATRDFHarvester()
 
-        for config in ['invalid', '{invalid}', '{rdf_format:invalid}']:
+        for source_config in ['invalid', '{invalid}', '{rdf_format:invalid}']:
             try:
-                harvester.validate_config(config)
+                harvester.validate_config(source_config)
                 assert False
             except ValueError:
                 assert True

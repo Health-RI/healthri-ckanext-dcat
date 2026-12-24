@@ -1,3 +1,4 @@
+from sqlalchemy import true
 import json
 import uuid
 import logging
@@ -124,7 +125,7 @@ class DCATRDFHarvester(DCATHarvester):
 
         # Get all previous current guids and dataset ids for this source
         query = model.Session.query(HarvestObject.guid, HarvestObject.package_id) \
-                             .filter(HarvestObject.current==True) \
+                             .filter(HarvestObject.current == true()) \
                              .filter(HarvestObject.harvest_source_id==harvest_job.source.id)
 
         guid_to_package_id = {}
@@ -382,7 +383,7 @@ class DCATRDFHarvester(DCATHarvester):
             previous_object = model.Session.query(HarvestObject) \
                                            .filter(HarvestObject.guid==harvest_object.guid) \
                                            .filter(HarvestObject.harvest_source_id==harvest_object.harvest_source_id) \
-                                           .filter(HarvestObject.current==True) \
+                                           .filter(HarvestObject.current == true()) \
                                            .first()
 
             # Flag previous object as not current anymore

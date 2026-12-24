@@ -11,7 +11,6 @@ from ckanext.dcat.tests.utils import BaseSerializeTest
 
 from ckanext.dcat import utils
 from ckanext.dcat.profiles import (
-    RDF,
     DCAT,
     DCATAP,
     DCT,
@@ -22,7 +21,6 @@ from ckanext.dcat.profiles import (
     SKOS,
     LOCN,
     GSP,
-    OWL,
     SPDX,
     RDFS,
 )

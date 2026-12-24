@@ -8,7 +8,6 @@ from dateutil.parser import parse as parse_date
 from rdflib import URIRef, BNode, Literal
 from rdflib.namespace import RDF
 
-from ckantoolkit.tests import helpers, factories
 
 from ckanext.dcat import utils
 from ckanext.dcat.processors import RDFSerializer
@@ -282,7 +281,7 @@ class TestSchemaOrgProfileSerializeDataset(BaseSerializeTest):
                 {'key': 'temporal_end', 'value': '2015-07-14'},
             ]
         }
-        extras = self._extras(dataset)
+        self._extras(dataset)
 
         s = RDFSerializer(profiles=['schemaorg'])
         g = s.g

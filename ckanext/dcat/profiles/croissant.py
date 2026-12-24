@@ -4,9 +4,7 @@
 # has been replaced with 'resource' for better internal consistency, as well as some other nomenclature
 # changes for clarity.
 
-import datetime
 
-from dateutil.parser import parse as parse_date
 from rdflib import URIRef, BNode, Literal
 from rdflib.namespace import Namespace
 from ckantoolkit import url_for, config, asbool, get_action

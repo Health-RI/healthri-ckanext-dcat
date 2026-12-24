@@ -6,7 +6,7 @@ from urllib.parse import quote
 
 from ckan.lib.helpers import resource_formats
 from ckan.model.license import LicenseRegister
-from ckantoolkit import ObjectNotFound, asbool, aslist, config, get_action, url_for
+from ckantoolkit import ObjectNotFound, asbool, aslist, config, get_action
 from dateutil.parser import parse as parse_date
 from geomet import InvalidGeoJSONException, wkt
 from rdflib import BNode, Literal, URIRef, term, PROV
