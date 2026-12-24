@@ -9,7 +9,6 @@ except ImportError:
 
 import pytest
 
-from ckan.tests.helpers import call_action
 
 from ckanext.dcat.helpers import croissant
 from ckanext.dcat.tests.utils import get_file_contents
@@ -28,7 +27,7 @@ def test_valid_output():
 
     try:
         mlc.Dataset(croissant_dict)
-    except mlc.ValidationError as exception:
+    except mlc.ValidationError:
         raise
 
 
@@ -62,5 +61,5 @@ def test_valid_output_with_recordset():
 
         try:
             mlc.Dataset(croissant_dict)
-        except mlc.ValidationError as exception:
+        except mlc.ValidationError:
             raise

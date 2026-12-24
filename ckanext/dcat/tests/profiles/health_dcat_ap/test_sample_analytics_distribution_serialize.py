@@ -55,7 +55,8 @@ def graph():
 
 
 def test_each_distribution_is_linked_by_its_own_property_only(graph):
-    objects = lambda predicate: sorted(str(o) for o in graph.objects(DATASET, predicate))
+    def objects(predicate):
+        return sorted(str(o) for o in graph.objects(DATASET, predicate))
 
     assert objects(DCAT.distribution) == [DISTRIBUTION]
     assert objects(ADMS.sample) == [SAMPLE]

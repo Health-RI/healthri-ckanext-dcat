@@ -11,7 +11,7 @@ import ckan.tests.factories as factories
 
 from ckanext.dcat.harvesters._json import copy_across_resource_ids, DCATJSONHarvester
 
-from .test_harvester import FunctionalHarvestTest, clean_queues
+from .test_harvester import FunctionalHarvestTest
 
 
 @pytest.mark.usefixtures('with_plugins', 'clean_db', 'clean_index', 'clean_queues')
@@ -140,7 +140,7 @@ class TestDCATJSONHarvestFunctional(FunctionalHarvestTest):
     def test_harvest_update_new_resources(self):
 
         content = self.json_content_with_distribution
-        content_modified = content.replace(
+        content.replace(
             '"accessURL":"http://example.com/datasets/example1"',
             '"accessURL":"http://example.com/datasets/new"')
         existing_resources, new_resources = \
@@ -279,7 +279,7 @@ class TestCopyAcrossResourceIds(object):
             {'url': 'http://abc', 'title': 'link', 'id': '1'}]},
             harvested_dataset,
         )
-        assert harvested_dataset['resources'][0].get('id') == None
+        assert harvested_dataset['resources'][0].get('id') is None
 
 @pytest.mark.usefixtures('clean_db', 'clean_index', 'clean_queues')
 class TestImportStage(object):

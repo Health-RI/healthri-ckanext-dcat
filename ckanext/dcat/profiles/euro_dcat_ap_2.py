@@ -1,6 +1,6 @@
 import json
 from decimal import Decimal, DecimalException
-from rdflib import URIRef, BNode, Literal, Namespace, FOAF, PROV, RDF, RDFS
+from rdflib import URIRef, BNode, Literal, Namespace, PROV
 from ckanext.dcat.utils import resource_uri
 
 from .base import URIRefOrLiteral, CleanedURIRef

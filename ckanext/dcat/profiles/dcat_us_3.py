@@ -1,4 +1,3 @@
-import json
 from decimal import DecimalException
 
 from rdflib import Literal, BNode, URIRef

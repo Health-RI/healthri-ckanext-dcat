@@ -1761,7 +1761,10 @@ class TestDistributionUrlsAndRightsAreLists:
 
         keys = ("access_url", "download_url")
         assert {k: again["resources"][0][k] for k in keys} == {k: dataset["resources"][0][k] for k in keys}
-        sort = lambda statements: sorted(statements, key=lambda s: json.dumps(s, sort_keys=True))
+
+        def sort(statements):
+            return sorted(statements, key=lambda s: json.dumps(s, sort_keys=True))
+
         assert sort(again["resources"][0]["rights"]) == sort(dataset["resources"][0]["rights"])
 
 
@@ -2017,7 +2020,7 @@ class TestSeveralAgentsWhereR8AllowsOne:
         assert not caplog.records
 
 
-class TestHasStructuredData:
+class TestHasStructuredDataText:
     TTL = PREFIXES + '<http://example.org/dataset> a dcat:Dataset ; healthdcatap:hasStructuredData "%s" .'
 
     @pytest.mark.parametrize("text, expected", [("true", True), ("1", True), ("false", False), ("0", False), (" TRUE ", True)])
@@ -2234,7 +2237,7 @@ class TestRightsThatCannotBeWritten:
         assert any("not an IRI" in r.getMessage() for r in caplog.records)
 
 
-class TestWhatTheSchemaHasNoSubfieldFor:
+class TestWhatTheSchemaHasNoSubfieldForWarnings:
     def test_a_dropped_contact_point_subfield_gives_a_warning(self, caplog):
         narrow = {
             **SCHEMA,

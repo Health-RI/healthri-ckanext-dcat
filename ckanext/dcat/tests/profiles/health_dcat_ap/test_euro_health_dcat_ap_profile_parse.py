@@ -1,7 +1,5 @@
 # test
-import json
 import logging
-from pprint import pprint
 
 import pytest
 from ckan.tests.helpers import call_action

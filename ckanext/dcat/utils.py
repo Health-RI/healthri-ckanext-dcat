@@ -7,9 +7,8 @@ import re
 import operator
 
 
-from ckantoolkit import config, h
+from ckantoolkit import config
 
-from ckan.exceptions import HelperError
 
 from ckan import model
 import ckan.plugins.toolkit as toolkit

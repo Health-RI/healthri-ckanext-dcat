@@ -1,6 +1,5 @@
 
 import pytest
-import json
 
 from ckantoolkit import config
 
@@ -263,7 +262,7 @@ class TestRDFParser(object):
         if collection_design in SUPPORTED_PAGINATION_COLLECTION_DESIGNS:
             assert p.next_page() == 'http://example.com/catalog.xml?page=2'
         else:
-            assert p.next_page() == None
+            assert p.next_page() is None
 
     def test_parse_without_pagination(self):
 
@@ -281,7 +280,7 @@ class TestRDFParser(object):
 
         p.parse(data)
 
-        assert p.next_page() == None
+        assert p.next_page() is None
 
     def test_parse_pagination_last_page(self):
 
@@ -304,7 +303,7 @@ class TestRDFParser(object):
 
         p.parse(data)
 
-        assert p.next_page() == None
+        assert p.next_page() is None
 
     def test_parse_data_different_format(self):
 

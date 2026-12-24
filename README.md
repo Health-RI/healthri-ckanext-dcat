@@ -1,6 +1,7 @@
 # ckanext-dcat
 
 [![Tests](https://github.com/Health-RI/healthri-ckanext-dcat/actions/workflows/ci.yml/badge.svg)](https://github.com/Health-RI/healthri-ckanext-dcat/actions)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Health-RI_healthri-ckanext-dcat&metric=coverage)](https://sonarcloud.io/summary/new_code?id=Health-RI_healthri-ckanext-dcat)
 
 A [CKAN](https://github.com/ckan/ckan) extension that exposes and harvests dataset metadata as RDF using DCAT
 and related vocabularies. It supports CKAN 2.10, 2.11 and 2.12.

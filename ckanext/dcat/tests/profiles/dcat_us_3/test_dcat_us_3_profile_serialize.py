@@ -22,7 +22,6 @@ from ckanext.dcat.profiles import (
     SKOS,
     LOCN,
     GSP,
-    OWL,
     SPDX,
     RDFS,
 )

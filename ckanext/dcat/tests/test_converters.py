@@ -14,15 +14,15 @@ def _get_file_as_dict(file_name):
 
 def _poor_mans_dict_diff(d1, d2):
     def _get_lines(d):
-        return sorted([l.strip().rstrip(',')
-                       for l in json.dumps(d, indent=0).split('\n')
-                       if not l.startswith(('{', '}', '[', ']'))])
+        return sorted([line.strip().rstrip(',')
+                       for line in json.dumps(d, indent=0).split('\n')
+                       if not line.startswith(('{', '}', '[', ']'))])
 
     d1_lines = _get_lines(d1)
     d2_lines = _get_lines(d2)
 
-    return '\n' + '\n'.join([l for l in difflib.ndiff(d1_lines, d2_lines)
-                             if l.startswith(('-', '+'))])
+    return '\n' + '\n'.join([line for line in difflib.ndiff(d1_lines, d2_lines)
+                             if line.startswith(('-', '+'))])
 
 def test_ckan_to_dcat():
     ckan_dict =_get_file_as_dict('ckan/full_ckan_dataset_legacy.json')
